@@ -15,8 +15,44 @@ const passwordHashes = new Map<string, string>(
   DEMO_EMPLOYEES.map((e) => [e.email.toLowerCase(), DEFAULT_HASH])
 );
 
-export function listUsers(): Employee[] {
-  return users.filter((u) => u.active);
+export function listUsers(includeInactive = false): Employee[] {
+  return includeInactive ? [...users] : users.filter((u) => u.active);
+}
+
+export function updateUser(
+  employeeId: string,
+  patch: { email?: string; password?: string; active?: boolean }
+): Employee {
+  const idx = users.findIndex((u) => u.employeeId === employeeId);
+  if (idx === -1) throw new Error('User not found');
+
+  const current = users[idx];
+  const oldEmail = current.email.toLowerCase();
+  const nextEmail = patch.email ? patch.email.trim().toLowerCase() : oldEmail;
+
+  if (nextEmail !== oldEmail && findUserByEmail(nextEmail)) {
+    throw new Error('Another user already has this email');
+  }
+
+  const updated: Employee = {
+    ...current,
+    email: nextEmail,
+    active: patch.active !== undefined ? patch.active : current.active,
+  };
+  users[idx] = updated;
+
+  const existingHash = passwordHashes.get(oldEmail) ?? DEFAULT_HASH;
+  if (nextEmail !== oldEmail) {
+    passwordHashes.delete(oldEmail);
+  }
+  passwordHashes.set(
+    nextEmail,
+    patch.password && patch.password.trim()
+      ? hashPassword(patch.password.trim())
+      : existingHash
+  );
+
+  return updated;
 }
 
 export function findUserById(employeeId: string): Employee | undefined {

@@ -13,6 +13,7 @@ import {
   LogOut,
   UserPlus,
   Plus,
+  Users,
 } from 'lucide-react';
 import {
   DEMO_ATTENDANCE,
@@ -26,6 +27,7 @@ import { ManagementDashboard } from '@/components/task360/ManagementDashboard';
 import { TaskCalendarView } from '@/components/task360/TaskCalendarView';
 import { CreateTaskModal } from '@/components/task360/CreateTaskModal';
 import { CreateUserModal } from '@/components/task360/CreateUserModal';
+import { UserManagementView } from '@/components/task360/UserManagementView';
 import { SheetMigrationView } from '@/components/task360/SheetMigrationView';
 
 export default function SmartEdgeTask360Page() {
@@ -37,12 +39,12 @@ export default function SmartEdgeTask360Page() {
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [empTab, setEmpTab] = useState<'home' | 'tasks' | 'calendar' | 'profile'>('home');
-  const [mgmtTab, setMgmtTab] = useState<'dashboard' | 'calendar' | 'migration'>('dashboard');
+  const [mgmtTab, setMgmtTab] = useState<'dashboard' | 'calendar' | 'users' | 'migration'>('dashboard');
   const [createOpen, setCreateOpen] = useState(false);
   const [createUserOpen, setCreateUserOpen] = useState(false);
 
   const loadUsers = useCallback(async () => {
-    const res = await fetch('/api/users');
+    const res = await fetch('/api/users?includeInactive=true');
     if (res.ok) {
       const data = await res.json();
       setUsers(data.users ?? []);
@@ -251,18 +253,32 @@ export default function SmartEdgeTask360Page() {
               {t(lang, 'calendar')}
             </button>
             {currentUser.role === 'Founder' && (
-              <button
-                type="button"
-                onClick={() => setMgmtTab('migration')}
-                className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-sm font-semibold ${
-                  mgmtTab === 'migration'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <FileSpreadsheet className="h-4 w-4" />
-                {t(lang, 'migration')}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setMgmtTab('users')}
+                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-sm font-semibold ${
+                    mgmtTab === 'users'
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <Users className="h-4 w-4" />
+                  Users
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMgmtTab('migration')}
+                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-sm font-semibold ${
+                    mgmtTab === 'migration'
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <FileSpreadsheet className="h-4 w-4" />
+                  {t(lang, 'migration')}
+                </button>
+              </>
             )}
           </div>
         )}
@@ -340,6 +356,15 @@ export default function SmartEdgeTask360Page() {
           />
         ) : mgmtTab === 'calendar' ? (
           <TaskCalendarView tasks={tasks} />
+        ) : mgmtTab === 'users' ? (
+          <UserManagementView
+            users={users}
+            actorId={currentUser.employeeId}
+            onUpdated={async (msg) => {
+              await loadUsers();
+              showToast('success', msg);
+            }}
+          />
         ) : (
           <SheetMigrationView employees={users} onImportTasks={handleImportTasks} />
         )}
