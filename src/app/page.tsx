@@ -219,30 +219,30 @@ export default function SmartEdgeTask360Page() {
       {/* Desktop Collapsible Left Sidebar (Founder & Manager) */}
       {currentUser.role !== 'Employee' && (
         <aside
-          className={`hidden flex-col border-r border-slate-200 bg-white transition-all duration-200 dark:border-slate-800 dark:bg-[#0F172A] md:flex ${
-            sidebarCollapsed ? 'w-[68px]' : 'w-[248px]'
+          className={`hidden flex-col border-r border-slate-800 bg-[#172554] text-slate-100 transition-all duration-200 dark:bg-[#111827] md:flex ${
+            sidebarCollapsed ? 'w-[68px]' : 'w-[252px]'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5 dark:border-slate-800">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
             {!sidebarCollapsed && (
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#4F46E5] text-white">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
-                <span className="text-sm font-extrabold">Task360</span>
+                <span className="text-sm font-bold tracking-tight text-white">SmartEdge Task360</span>
               </div>
             )}
             <button
               type="button"
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10"
               title="Toggle Sidebar"
             >
               {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             </button>
           </div>
 
-          <nav className="flex-1 space-y-1 p-2">
+          <nav className="flex-1 space-y-1 p-2.5">
             {navItems
               .filter((item) => !item.founderOnly || currentUser.role === 'Founder')
               .map((item) => {
@@ -253,10 +253,11 @@ export default function SmartEdgeTask360Page() {
                     key={item.id}
                     type="button"
                     onClick={() => setMgmtTab(item.id)}
-                    className={`flex min-h-[40px] w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${
+                    title={sidebarCollapsed ? item.label : undefined}
+                    className={`flex min-h-[40px] w-full items-center gap-3 rounded-xl px-3 text-[14px] font-medium transition ${
                       active
-                        ? 'bg-teal-600 text-white'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                        ? 'bg-[#4F46E5] text-white shadow-sm'
+                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />

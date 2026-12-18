@@ -13,6 +13,11 @@ import {
 import { AttendanceRecord, Employee, Language, Task } from '@/types/task360';
 import { isTaskOverdue, sortTasksByPriorityAndDeadline } from '@/lib/domain/task-rules';
 import { t } from '@/lib/i18n/translations';
+import {
+  PriorityIndicator,
+  StatusIndicator,
+  DeadlineIndicator,
+} from '@/components/task360/TaskIndicators';
 
 interface EmployeeDashboardProps {
   user: Employee;
@@ -145,50 +150,26 @@ export function EmployeeDashboard({
         ) : (
           displayedTasks.map((task) => {
             const overdue = isTaskOverdue(task, attendance);
-            const isCritical = task.priority === 'Critical' || task.priority === 'High';
+            const isCompleted = task.status === 'Completed';
+            const isP1 = !isCompleted && task.priority === 'Critical';
+            const isP2 = !isCompleted && task.priority === 'High';
             return (
               <div
                 key={task.taskId}
-                className={`rounded-2xl border bg-white p-5 shadow-sm transition ${
-                  overdue
-                    ? 'border-red-300 ring-1 ring-red-200'
-                    : isCritical
-                    ? 'border-amber-300'
-                    : 'border-slate-200'
+                className={`rounded-xl border p-5 shadow-sm transition ${
+                  isP1
+                    ? 'border-[#FCA5A5] border-l-[5px] border-l-[#B91C1C] bg-[#FEF2F2] dark:bg-red-950/20'
+                    : isP2
+                    ? 'border-[#FDBA74] border-l-[4px] border-l-[#C2410C] bg-[#FFF7ED] dark:bg-orange-950/20'
+                    : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-[#1E293B]'
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
-                        task.priority === 'Critical'
-                          ? 'bg-red-100 text-red-800'
-                          : task.priority === 'High'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-teal-50 text-teal-800'
-                      }`}
-                    >
-                      {task.priority}
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                      {task.status}
-                    </span>
-                    {overdue && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white">
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        {t(lang, 'overdue')}
-                      </span>
-                    )}
+                    <PriorityIndicator priority={task.priority} />
+                    <StatusIndicator status={task.status} />
                   </div>
-                  <div className="flex items-center gap-1.5 text-sm font-medium text-slate-600">
-                    <CalendarIcon className="h-4 w-4 text-teal-600" />
-                    <span>
-                      {new Date(task.deadline).toLocaleString('en-IN', {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
-                    </span>
-                  </div>
+                  <DeadlineIndicator deadline={task.deadline} overdue={overdue} />
                 </div>
 
                 <h3 className="mt-3 text-lg font-bold text-slate-900">{task.taskTitle}</h3>
