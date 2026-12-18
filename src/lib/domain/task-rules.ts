@@ -98,7 +98,15 @@ export function canTransitionTask(
 ): boolean {
   if (role === 'Employee') {
     if (current === 'Assigned' && next === 'In Progress') return true;
-    if (current === 'In Progress' && (next === 'Submitted' || next === 'Blocked')) return true;
+    if (
+      (current === 'In Progress' || current === 'Reopened') &&
+      (next === 'Submitted' ||
+        next === 'Manager Review' ||
+        next === 'Completed' ||
+        next === 'Blocked')
+    ) {
+      return true;
+    }
     if (current === 'Blocked' && next === 'In Progress') return true;
     return false;
   }
