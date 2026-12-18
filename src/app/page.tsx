@@ -225,11 +225,12 @@ export default function SmartEdgeTask360Page() {
         >
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
             {!sidebarCollapsed && (
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#4F46E5] text-white">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-                <span className="text-sm font-bold tracking-tight text-white">SmartEdge Task360</span>
+              <div className="flex items-center gap-2 rounded-lg bg-white px-2 py-1">
+                <img
+                  src="/smartedge-logo.jpg"
+                  alt="SmartEdge Business Solutions"
+                  className="h-7 w-auto object-contain"
+                />
               </div>
             )}
             <button
@@ -275,8 +276,12 @@ export default function SmartEdgeTask360Page() {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               {currentUser.role === 'Employee' && (
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white">
-                  <ShieldCheck className="h-5 w-5" />
+                <div className="rounded-lg bg-white px-2 py-1">
+                  <img
+                    src="/smartedge-logo.jpg"
+                    alt="SmartEdge Business Solutions"
+                    className="h-8 w-auto object-contain"
+                  />
                 </div>
               )}
               <div className="relative">

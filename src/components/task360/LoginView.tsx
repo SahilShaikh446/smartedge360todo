@@ -36,14 +36,13 @@ export function LoginView({ onLogin }: { onLogin: (user: Employee) => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-md">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-600 text-white">
-            <ShieldCheck className="h-7 w-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900">SmartEdge Task360</h1>
-            <p className="text-xs font-medium text-teal-700">Hospital Operations & Accountability</p>
-          </div>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <img
+            src="/smartedge-logo.jpg"
+            alt="SmartEdge Business Solutions"
+            className="h-14 w-auto object-contain"
+          />
+          <p className="text-xs font-semibold text-teal-700">Task360 • Hospital Operations & Accountability</p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
