@@ -66,6 +66,45 @@ export interface Task {
   recordVersion: number;
   archivedStatus: boolean;
   approvalRequired?: boolean;
+  labels?: string[];
+  projectId?: string;
+  reminderAt?: string;
+  subtasks?: Subtask[];
+}
+
+export interface Subtask {
+  id: string;
+  title: string;
+  completed: boolean;
+}
+
+export interface TaskComment {
+  commentId: string;
+  taskId: string;
+  authorId: string;
+  authorName: string;
+  message: string;
+  timestamp: string;
+}
+
+export interface AutomationRule {
+  id: string;
+  name: string;
+  trigger: string;
+  recipient: string;
+  channel: 'Email & In-App' | 'Email' | 'In-App';
+  enabled: boolean;
+  lastExecutedAt?: string;
+}
+
+export interface InAppNotification {
+  id: string;
+  employeeId: string;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+  taskId?: string;
 }
 
 export interface RecurringTaskTemplate {
