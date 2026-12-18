@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { taskRepository } from '@/lib/sheets/repository';
-import { DEMO_EMPLOYEES, ORG_ID } from '@/lib/data/demo-data';
+import { ORG_ID } from '@/lib/data/demo-data';
+import { findUserById, listUsers } from '@/lib/auth/user-store';
 import { canViewTask } from '@/lib/domain/task-rules';
 import { sendTaskAssignedEmail } from '@/lib/mail/zoho-mailer';
 
@@ -20,8 +21,9 @@ const createTaskSchema = z.object({
 
 export async function GET(req: NextRequest) {
   try {
-    const actorId = req.nextUrl.searchParams.get('actorId') || 'emp-founder-dr-mehta';
-    const actor = DEMO_EMPLOYEES.find((e) => e.employeeId === actorId) ?? DEMO_EMPLOYEES[0];
+    const actorId = req.nextUrl.searchParams.get('actorId') || 'emp-founder-sahil';
+    const allUsers = listUsers();
+    const actor = findUserById(actorId) ?? allUsers[0];
 
     const result = await taskRepository.listTasks(1, 200);
     const scoped = result.items.filter((task) => canViewTask(actor, task));
@@ -51,17 +53,23 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data;
-    const actor = DEMO_EMPLOYEES.find((e) => e.employeeId === data.actorId);
-    if (!actor || !actor.active || actor.role === 'Employee') {
+    const actor = findUserById(data.actorId);
+    if (!actor || !actor.active) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    // Employees can create & self-assign their own tasks, but cannot assign to others
+    const isSelfAssignOnly =
+      data.assignedEmployeeIds.length === 1 && data.assignedEmployeeIds[0] === actor.employeeId;
+    if (actor.role === 'Employee' && !isSelfAssignOnly) {
       return NextResponse.json(
-        { error: 'Forbidden: Only Founder or Manager can assign tasks' },
+        { error: 'Forbidden: Employees can only create and self-assign their own tasks' },
         { status: 403 }
       );
     }
 
     const now = new Date().toISOString();
     const inputs = data.assignedEmployeeIds.map((empId) => {
-      const assignee = DEMO_EMPLOYEES.find((e) => e.employeeId === empId);
+      const assignee = findUserById(empId);
       return {
         organizationId: ORG_ID,
         taskTitle: data.taskTitle,
@@ -87,7 +95,7 @@ export async function POST(req: NextRequest) {
     // Send Zoho SMTP email notification to each assigned employee
     const emailResults = await Promise.allSettled(
       created.map((task) => {
-        const assignee = DEMO_EMPLOYEES.find((e) => e.employeeId === task.assignedEmployeeId);
+        const assignee = findUserById(task.assignedEmployeeId);
         if (!assignee) return Promise.resolve({ sent: false });
         return sendTaskAssignedEmail({
           toEmail: assignee.email,

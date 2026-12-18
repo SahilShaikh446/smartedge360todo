@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { StaleUpdateError, taskRepository } from '@/lib/sheets/repository';
-import { DEMO_EMPLOYEES } from '@/lib/data/demo-data';
+import { findUserById, listUsers } from '@/lib/auth/user-store';
 import { canTransitionTask, canViewTask } from '@/lib/domain/task-rules';
+import { sendTaskSubmittedEmail } from '@/lib/mail/zoho-mailer';
 
 const updateSchema = z.object({
   actorId: z.string().min(1),
@@ -42,7 +43,7 @@ export async function PATCH(
     }
 
     const { actorId, expectedVersion, ...patch } = parsed.data;
-    const actor = DEMO_EMPLOYEES.find((e) => e.employeeId === actorId);
+    const actor = findUserById(actorId);
     if (!actor || !actor.active) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -76,6 +77,24 @@ export async function PATCH(
     }
 
     const updated = await taskRepository.updateTask(taskId, enrichedPatch, expectedVersion);
+
+    // Notify Master Admin (and Manager if approval is required) when an employee submits/completes a task
+    if (
+      actor.role === 'Employee' &&
+      (patch.status === 'Manager Review' || patch.status === 'Submitted' || patch.status === 'Completed')
+    ) {
+      const founders = listUsers().filter((u) => u.role === 'Founder').map((u) => u.email);
+      const manager = existing.reportingManager ? findUserById(existing.reportingManager) : undefined;
+      const needsApproval = patch.status === 'Manager Review' || patch.status === 'Submitted';
+      const toEmails = needsApproval && manager ? [...founders, manager.email] : founders;
+      await sendTaskSubmittedEmail({
+        toEmails,
+        employeeName: actor.name,
+        taskTitle: existing.taskTitle,
+        needsApproval,
+      }).catch(() => {});
+    }
+
     return NextResponse.json({ task: updated });
   } catch (err) {
     if (err instanceof StaleUpdateError) {

@@ -10,33 +10,47 @@ import {
   FileSpreadsheet,
   Globe,
   ShieldCheck,
+  LogOut,
+  UserPlus,
+  Plus,
 } from 'lucide-react';
 import {
   DEMO_ATTENDANCE,
   DEMO_DEPARTMENTS,
-  DEMO_EMPLOYEES,
 } from '@/lib/data/demo-data';
 import { Employee, Language, Task, TaskPriority } from '@/types/task360';
 import { t } from '@/lib/i18n/translations';
+import { LoginView } from '@/components/task360/LoginView';
 import { EmployeeDashboard } from '@/components/task360/EmployeeDashboard';
 import { ManagementDashboard } from '@/components/task360/ManagementDashboard';
 import { TaskCalendarView } from '@/components/task360/TaskCalendarView';
 import { CreateTaskModal } from '@/components/task360/CreateTaskModal';
+import { CreateUserModal } from '@/components/task360/CreateUserModal';
 import { SheetMigrationView } from '@/components/task360/SheetMigrationView';
 
 export default function SmartEdgeTask360Page() {
-  const [currentUser, setCurrentUser] = useState<Employee>(DEMO_EMPLOYEES[3]); // Default: Priya (Employee)
+  const [currentUser, setCurrentUser] = useState<Employee | null>(null);
+  const [users, setUsers] = useState<Employee[]>([]);
   const [lang, setLang] = useState<Language>('en');
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Navigation state
   const [empTab, setEmpTab] = useState<'home' | 'tasks' | 'calendar' | 'profile'>('home');
   const [mgmtTab, setMgmtTab] = useState<'dashboard' | 'calendar' | 'migration'>('dashboard');
   const [createOpen, setCreateOpen] = useState(false);
+  const [createUserOpen, setCreateUserOpen] = useState(false);
+
+  const loadUsers = useCallback(async () => {
+    const res = await fetch('/api/users');
+    if (res.ok) {
+      const data = await res.json();
+      setUsers(data.users ?? []);
+    }
+  }, []);
 
   const loadTasks = useCallback(async () => {
+    if (!currentUser) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/tasks?actorId=${encodeURIComponent(currentUser.employeeId)}`);
@@ -51,16 +65,23 @@ export default function SmartEdgeTask360Page() {
     } finally {
       setLoading(false);
     }
-  }, [currentUser.employeeId]);
+  }, [currentUser]);
 
   useEffect(() => {
-    loadTasks();
-  }, [loadTasks]);
+    if (currentUser) {
+      loadUsers();
+      loadTasks();
+    }
+  }, [currentUser, loadUsers, loadTasks]);
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setBanner({ type, text });
     setTimeout(() => setBanner(null), 4000);
   };
+
+  if (!currentUser) {
+    return <LoginView onLogin={(u) => setCurrentUser(u)} />;
+  }
 
   const patchTask = async (task: Task, patch: Record<string, unknown>, successMsg: string) => {
     const res = await fetch(`/api/tasks/${task.taskId}`, {
@@ -90,11 +111,15 @@ export default function SmartEdgeTask360Page() {
     deadline: string;
     approvalRequired: boolean;
   }) => {
+    const finalAssignees =
+      currentUser.role === 'Employee' ? [currentUser.employeeId] : payload.assignedEmployeeIds;
+
     const res = await fetch('/api/tasks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...payload,
+        assignedEmployeeIds: finalAssignees,
         actorId: currentUser.employeeId,
       }),
     });
@@ -137,7 +162,6 @@ export default function SmartEdgeTask360Page() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 text-slate-900 sm:pb-10">
-      {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2.5">
@@ -148,12 +172,13 @@ export default function SmartEdgeTask360Page() {
               <span className="text-lg font-extrabold tracking-tight text-slate-900">
                 {t(lang, 'appName')}
               </span>
-              <p className="text-[11px] font-medium text-teal-700">{t(lang, 'tagline')}</p>
+              <p className="text-[11px] font-medium text-teal-700">
+                {currentUser.role}: {currentUser.name}
+              </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Language Switcher */}
             <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5">
               <Globe className="h-4 w-4 text-teal-600" />
               <select
@@ -168,26 +193,37 @@ export default function SmartEdgeTask360Page() {
               </select>
             </div>
 
-            {/* Role / Demo User Switcher */}
-            <select
-              aria-label="Switch Role View"
-              value={currentUser.employeeId}
-              onChange={(e) => {
-                const found = DEMO_EMPLOYEES.find((u) => u.employeeId === e.target.value);
-                if (found) setCurrentUser(found);
-              }}
-              className="min-h-[38px] rounded-xl border border-teal-200 bg-teal-50 px-3 text-xs font-bold text-teal-900 focus:outline-none"
+            {currentUser.role !== 'Employee' ? (
+              <button
+                type="button"
+                onClick={() => setCreateUserOpen(true)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 text-xs font-bold text-teal-900 hover:bg-teal-100"
+              >
+                <UserPlus className="h-4 w-4" />
+                Create User
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-teal-600 px-3 text-xs font-bold text-white hover:bg-teal-700"
+              >
+                <Plus className="h-4 w-4" />
+                Create My Task
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setCurrentUser(null)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
             >
-              {DEMO_EMPLOYEES.map((emp) => (
-                <option key={emp.employeeId} value={emp.employeeId}>
-                  {emp.role}: {emp.name}
-                </option>
-              ))}
-            </select>
+              <LogOut className="h-4 w-4" />
+              {t(lang, 'signOut')}
+            </button>
           </div>
         </div>
 
-        {/* Management Navigation (Founder / Manager) */}
         {currentUser.role !== 'Employee' && (
           <div className="mx-auto flex max-w-7xl gap-2 border-t border-slate-100 px-4 py-2">
             <button
@@ -232,7 +268,6 @@ export default function SmartEdgeTask360Page() {
         )}
       </header>
 
-      {/* Status Banner */}
       {banner && (
         <div className="mx-auto mt-4 max-w-7xl px-4">
           <div
@@ -247,7 +282,6 @@ export default function SmartEdgeTask360Page() {
         </div>
       )}
 
-      {/* Main Content */}
       <main className="mx-auto mt-6 max-w-7xl px-4">
         {loading ? (
           <div className="rounded-2xl bg-white p-12 text-center text-slate-500 shadow-sm">
@@ -270,7 +304,9 @@ export default function SmartEdgeTask360Page() {
                   status: task.approvalRequired ? 'Manager Review' : 'Completed',
                   progress: task.approvalRequired ? 90 : 100,
                 },
-                task.approvalRequired ? 'Submitted for Manager Review!' : 'Task Completed!'
+                task.approvalRequired
+                  ? 'Submitted! Manager & Master Admin notified by email.'
+                  : 'Task Completed! Master Admin notified by email.'
               )
             }
             onRequestExtension={(task, reason) =>
@@ -286,7 +322,7 @@ export default function SmartEdgeTask360Page() {
           <ManagementDashboard
             user={currentUser}
             tasks={tasks}
-            employees={DEMO_EMPLOYEES}
+            employees={users}
             departments={DEMO_DEPARTMENTS}
             attendance={DEMO_ATTENDANCE}
             lang={lang}
@@ -305,11 +341,10 @@ export default function SmartEdgeTask360Page() {
         ) : mgmtTab === 'calendar' ? (
           <TaskCalendarView tasks={tasks} />
         ) : (
-          <SheetMigrationView employees={DEMO_EMPLOYEES} onImportTasks={handleImportTasks} />
+          <SheetMigrationView employees={users} onImportTasks={handleImportTasks} />
         )}
       </main>
 
-      {/* Employee Bottom Navigation: Home | My Tasks | Calendar | Profile */}
       {currentUser.role === 'Employee' && (
         <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white shadow-lg">
           <div className="mx-auto grid max-w-md grid-cols-4">
@@ -344,9 +379,20 @@ export default function SmartEdgeTask360Page() {
       <CreateTaskModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        employees={DEMO_EMPLOYEES}
+        employees={currentUser.role === 'Employee' ? [currentUser] : users}
         departments={DEMO_DEPARTMENTS}
         onCreate={handleCreateTask}
+      />
+
+      <CreateUserModal
+        open={createUserOpen}
+        onClose={() => setCreateUserOpen(false)}
+        departments={DEMO_DEPARTMENTS}
+        actorId={currentUser.employeeId}
+        onCreated={async () => {
+          await loadUsers();
+          showToast('success', 'New user created! They can now log in.');
+        }}
       />
     </div>
   );
